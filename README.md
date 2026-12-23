@@ -10,3 +10,6 @@ Ouvrir TradClavier et préparer les langues. Ajouter TradClavier dans Réglages 
 
 ## Langues
 Choisir et préparer chaque langue dans l’app, puis la sélectionner dans le menu du clavier. La liste dépend des paires prises en charge par iOS depuis le français. L’arabe standard et la darija marocaine sont séparés. En l’absence du code ary, la darija fonctionne uniquement par expressions prédéfinies. Ouvrir Phrases avec le brouillon vide pour en sélectionner une.
+
+## Version 1.1
+Le clavier démarre en Darija · 123 (83 expressions phonétiques). La bulle affiche les phrases correspondant au début du brouillon. Une sélection remplace le brouillon. Les 12 lexiques complémentaires proposent chacun 8 réponses si iOS ne traduit pas déjà la langue. Pour la traduction libre, préparez la langue dans l’app. Après une pause de frappe de 260 ms, le clavier vérifie la disponibilité et prépare un aperçu. La flèche insère le résultat dans le champ actif. En cas d’erreur, utilisez la zone de traduction de l’app et sélectionnez le résultat pour le copier.
