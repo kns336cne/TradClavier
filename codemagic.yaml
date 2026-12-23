@@ -18,5 +18,8 @@ workflows:
           unzip -tq TradClavier-unsigned.ipa
           test -x Payload/TradClavier.app/TradClavier
           plutil -lint Payload/TradClavier.app/Info.plist Payload/TradClavier.app/PlugIns/Keyboard.appex/Info.plist
+          zip -j TradClavier.zip TradClavier-unsigned.ipa
+          unzip -tq TradClavier.zip
     artifacts:
+      - TradClavier.zip
       - TradClavier-unsigned.ipa
