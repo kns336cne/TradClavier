@@ -1,0 +1,48 @@
+name: TradClavier
+options:
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0"
+targets:
+  TradClavier:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fr.tradclavier.mobile
+    info:
+      path: App/Info.plist
+      properties:
+        UILaunchScreen: {}
+        CFBundleDisplayName: TradClavier
+    dependencies:
+      - target: Keyboard
+        embed: true
+  Keyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Shared]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fr.tradclavier.mobile.keyboard
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: TradClavier
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
+          NSExtensionAttributes:
+            PrimaryLanguage: fr-FR
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            RequestsOpenAccess: false
+schemes:
+  TradClavier:
+    build:
+      targets:
+        TradClavier: all
