@@ -1,0 +1,21 @@
+name: IPA
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project TradClavier.xcodeproj -scheme TradClavier -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/TradClavier.app Payload/
+          test -x Payload/TradClavier.app/PlugIns/Keyboard.appex/Keyboard
+          zip -qr TradClavier-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TradClavier-unsigned
+          path: TradClavier-unsigned.ipa
