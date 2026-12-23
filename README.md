@@ -1,1 +1,12 @@
 # TradClavier
+Clavier français multilingue pour iPhone sous iOS 18 ou ultérieur.
+Le brouillon reste dans le clavier jusqu’à l’insertion. Changer de clavier peut le supprimer.
+
+## Compilation
+Le workflow IPA démarre à chaque push. Dans Actions, ouvrir la compilation puis télécharger TradClavier-unsigned dans Artifacts. L’IPA doit être signée avec des profils adaptés à l’application et à son extension avant installation. Sur Mac, utiliser XcodeGen puis ouvrir TradClavier.xcodeproj et configurer la signature des deux cibles dans Xcode.
+
+## Essai sur iPhone
+Ouvrir TradClavier et préparer les langues. Ajouter TradClavier dans Réglages → Général → Clavier → Claviers. Dans un champ vide de Notes, choisir TradClavier avec le globe, saisir « Bonjour, votre commande est prête ! » puis toucher Insérer. Vérifier que seul le résultat anglais apparaît. Refaire le test dans Discord et vérifier le texte avant l’envoi.
+
+## Langues
+Choisir et préparer chaque langue dans l’app, puis la sélectionner dans le menu du clavier. La liste dépend des paires prises en charge par iOS depuis le français. L’arabe standard et la darija marocaine sont séparés. En l’absence du code ary, la darija fonctionne uniquement par expressions prédéfinies. Ouvrir Phrases avec le brouillon vide pour en sélectionner une.
