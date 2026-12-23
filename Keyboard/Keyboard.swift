@@ -10,6 +10,7 @@ final class KeyboardController: UIInputViewController {
         }, erase: { [weak self] in self?.textDocumentProxy.deleteBackward() },
         next: { [weak self] in self?.advanceToNextInputMode() }))
         addChild(child)
+        child.view.backgroundColor = .clear
         child.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(child.view)
         let height = view.heightAnchor.constraint(equalToConstant: 302)
@@ -27,92 +28,194 @@ struct Keys: View {
     let insert: (String) -> Void
     let erase: () -> Void
     let next: () -> Void
+    @Environment(\.colorScheme) private var theme
+    @State private var choice = Destination.latin
     @State private var draft = ""
+    @State private var output = ""
+    @State private var notice = ""
     @State private var upper = false
-    @State private var numbers = false
-    @State private var busy = false
-    @State private var failed = false
-    @State private var choice = Destination(id: "en", language: .init(identifier: "en"))
-    @State private var config: TranslationSession.Configuration?
+    @State private var page = 0
+    @State private var pending = false
+    @State private var revision = UUID()
+    @State private var ready: UUID?
+    private var dark: Bool { theme == .dark }
+    private var face: Color { dark ? Color(white: 0.39) : .white }
+    private var special: Color { dark ? Color(white: 0.24) : Color(white: 0.71) }
+    private let accents = ["a":"àâäæ", "e":"éèêë", "c":"ç", "i":"îï", "o":"ôöœ", "u":"ùûü", "y":"ÿ", "n":"ñ"]
     private var rows: [String] {
-        numbers ? ["1234567890", "@#€$%&*-+/", "():;!?.,'=", "[]_«»£<>"] :
-            ["azertyuiop", "qsdfghjklm", "wxcvbn'.,?", "éèàçùêâôîë"]
+        switch page {
+        case 1: return ["1234567890", "-/:;()€&@“", ".,?!'’"]
+        case 2: return ["[]{}#%^*+=", "_\\|~<>$£¥•", ".,?!'\""]
+        default: return ["azertyuiop", "qsdfghjklm", "wxcvbn'"]
+        }
     }
-    func key(_ title: String, action: @escaping () -> Void) -> some View {
+
+    private func refresh() {
+        revision = UUID()
+        ready = nil
+        pending = false
+        output = ""
+        notice = ""
+        guard !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if choice.language == nil {
+            output = Darija.lookup(draft, in: choice.phrases) ?? ""
+            if output.isEmpty { notice = "Voir les expressions →" }
+        }
+    }
+    private func type(_ text: String) {
+        draft += upper ? text.uppercased() : text
+        upper = false
+        refresh()
+    }
+    private func backspace() {
+        if draft.isEmpty { erase() }
+        else { draft.removeLast(); refresh() }
+    }
+    private func commit() {
+        guard !output.isEmpty else { return }
+        insert(output)
+        draft = ""
+        page = 0
+        refresh()
+    }
+
+    private func key(_ label: String, icon: Bool = false, color: Color? = nil,
+                     size: CGFloat = 23, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).lineLimit(1).minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 6))
-        }.buttonStyle(.plain)
+            Group {
+                if icon { Image(systemName: label) }
+                else { Text(label).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            .font(.system(size: size))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }.buttonStyle(KeyStyle(fill: color ?? face))
     }
-    var body: some View {
-        VStack(spacing: 5) {
-            Text(failed ? (choice.language == nil ? "Expression inconnue. Efface le texte puis ouvre Phrases." : "Prépare les langues dans TradClavier puis réessaie.") :
-                    (draft.isEmpty ? "Écris ici en français…" : draft))
-                .font(.subheadline).lineLimit(2).truncationMode(.head)
-                .frame(maxWidth: .infinity, alignment: .leading).frame(height: 39)
-            ForEach(rows, id: \.self) { row in
-                HStack(spacing: 4) {
-                    ForEach(Array(row), id: \.self) { letter in
-                        key(String(upper ? Character(String(letter).uppercased()) : letter)) {
-                            draft += upper ? String(letter).uppercased() : String(letter)
-                            upper = false
-                            failed = false
-                        }
+    private func letters(_ row: String) -> some View {
+        ForEach(Array(row), id: \.self) { ch in
+            let s = String(ch)
+            let button = key(upper ? s.uppercased() : s) { type(s) }
+            if let variants = accents[s] {
+                button.contextMenu {
+                    ForEach(Array(variants), id: \.self) { v in
+                        Button(upper ? String(v).uppercased() : String(v)) { type(String(v)) }
                     }
                 }
-            }
-            HStack(spacing: 4) {
-                key("🌐", action: next).frame(width: 40)
-                key(numbers ? "ABC" : "123") { numbers.toggle() }.frame(width: 46)
-                key(upper ? "⬆" : "⇧") { upper.toggle() }.frame(width: 40)
-                key("espace") { draft += " " }
-                key("⌫") {
-                    failed = false
-                    if draft.isEmpty { erase() } else { draft.removeLast() }
-                }.frame(width: 52)
-            }
-            HStack {
-                LanguageMenu(choice: $choice)
-                    .onChange(of: choice.id) { _, _ in config = nil; failed = false }
-                if choice.language == nil {
-                    Menu("Phrases") {
-                        ForEach(Darija.phrases.keys.sorted(), id: \.self) { phrase in
-                            Button(phrase) { draft = phrase; failed = false }
-                        }
-                    }.disabled(!draft.isEmpty)
-                }
-                Button {
-                guard let target = choice.language else {
-                    if let output = Darija.translate(draft) {
-                        insert(output)
-                        draft = ""
-                        failed = false
-                    } else { failed = true }
-                    return
-                }
-                busy = true
-                failed = false
-                if config == nil {
-                    config = .init(source: .init(identifier: "fr"), target: target)
-                } else { config?.invalidate() }
-            } label: {
-                Text(busy ? "Traduction…" : "Insérer").bold().frame(maxWidth: .infinity)
-            }.buttonStyle(.borderedProminent).tint(.indigo)
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }.font(.subheadline)
-        }.padding(5).background(Color(uiColor: .systemGroupedBackground))
-        .disabled(busy)
-        .onDisappear { draft = ""; busy = false; config = nil; failed = false }
-        .translationTask(config) { session in
-            guard busy else { return }
-            defer { busy = false }
-            do {
-                let result = try await session.translate(draft)
-                try Task.checkCancellation()
-                insert(result.targetText)
-                draft = ""
-            } catch { failed = true }
+            } else { button }
         }
+    }
+    private var phrases: some View {
+        Menu {
+            let prefix = Darija.normalized(draft)
+            let matches = choice.phrases.keys.filter { Darija.normalized($0).hasPrefix(prefix) }.sorted()
+            ForEach(matches.isEmpty ? choice.phrases.keys.sorted() : matches, id: \.self) { phrase in
+                Button(phrase) { draft = phrase; refresh() }
+            }
+        } label: {
+            Image(systemName: "text.bubble").frame(width: 36, height: 40)
+        }.accessibilityLabel("Expressions")
+    }
+    private var bar: some View {
+        HStack(spacing: 7) {
+            LanguageMenu(choice: $choice)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: 118)
+                .onChange(of: choice.id) { _, _ in refresh() }
+            Divider().frame(height: 27)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(draft.isEmpty ? "Écris en français" : draft)
+                    .font(.system(size: 15)).lineLimit(1).truncationMode(.head)
+                Text(!output.isEmpty ? output : !notice.isEmpty ? notice :
+                     draft.isEmpty ? (choice.language == nil ? "Expressions rapides" : "Traduction automatique") : "Traduction…")
+                    .font(.system(size: 12, weight: .medium)).lineLimit(2)
+                    .foregroundStyle(output.isEmpty ? Color.secondary : Color.accentColor)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            if choice.language == nil { phrases }
+            else if !notice.isEmpty {
+                Button { refresh() } label: { Image(systemName: "arrow.clockwise") }
+            }
+        }.padding(.horizontal, 7).frame(height: 51)
+    }
+    private var bottom: some View {
+        HStack(spacing: 0) {
+            key(page == 0 ? "123" : "ABC", color: special, size: 17) {
+                page = page == 0 ? 1 : 0
+                upper = false
+            }.frame(width: 54)
+            key("globe", icon: true, color: special, size: 20, action: next).frame(width: 44)
+            key("espace", size: 16) { type(" "); page = 0 }
+            key(".", size: 23) { type(".") }.frame(width: 35)
+            key(pending ? "ellipsis" : "arrow.right", icon: true,
+                color: output.isEmpty && (draft.isEmpty || !notice.isEmpty) ? special : .blue,
+                size: 20) {
+                if !output.isEmpty { commit() }
+                else if !draft.isEmpty && notice.isEmpty && choice.language != nil {
+                    pending = true
+                }
+            }.foregroundStyle(.white).frame(width: 68).accessibilityLabel("Insérer la traduction")
+        }
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            bar
+            HStack(spacing: 0) { letters(rows[0]) }
+            HStack(spacing: 0) { letters(rows[1]) }
+            HStack(spacing: 0) {
+                key(page == 0 ? (upper ? "shift.fill" : "shift") : (page == 1 ? "#+=" : "123"),
+                    icon: page == 0, color: special, size: 18) {
+                    if page == 0 { upper.toggle() } else { page = page == 1 ? 2 : 1 }
+                }.frame(width: 49)
+                letters(rows[2])
+                key("delete.left", icon: true, color: special, size: 20, action: backspace)
+                    .buttonRepeatBehavior(.enabled).frame(width: 49)
+            }
+            bottom
+        }.padding(.horizontal, 1).padding(.bottom, 3)
+        .background(dark ? Color(white: 0.15) : Color(red: 0.82, green: 0.84, blue: 0.87))
+        .task(id: revision) { await prepare(revision) }
+        .background {
+            if let token = ready, let target = choice.language {
+                let input = draft
+                Color.clear.frame(width: 1, height: 1)
+                    .translationTask(source: Destination.french, target: target) { session in
+                        do {
+                            let result = try await session.translate(input)
+                            guard token == revision, !Task.isCancelled else { return }
+                            output = result.targetText
+                            if pending { commit() }
+                        } catch {
+                            guard token == revision, !Task.isCancelled else { return }
+                            notice = "Erreur " + String((error as NSError).code) + " · Réessaie dans l’app"
+                            pending = false
+                        }
+                    }.id(token)
+            }
+        }
+        .onDisappear { draft = ""; refresh() }
+    }
+    @MainActor private func prepare(_ token: UUID) async {
+        guard let target = choice.language,
+              !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(260))
+        guard token == revision, !Task.isCancelled else { return }
+        let status = await LanguageAvailability().status(from: Destination.french, to: target)
+        guard token == revision, !Task.isCancelled else { return }
+        if status == .installed { ready = token }
+        else {
+            pending = false
+            notice = status == .supported ? "À télécharger dans TradClavier" : "Paire indisponible sur cet iPhone"
+        }
+    }
+}
+
+private struct KeyStyle: ButtonStyle {
+    let fill: Color
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Color.gray : fill,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .shadow(color: .black.opacity(0.23), radius: 0, y: 1)
+            .padding(.horizontal, 2.6).padding(.vertical, 5)
+            .contentShape(Rectangle())
     }
 }
