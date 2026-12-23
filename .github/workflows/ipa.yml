@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -15,6 +15,9 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/TradClavier.app Payload/
           test -x Payload/TradClavier.app/PlugIns/Keyboard.appex/Keyboard
           zip -qr TradClavier-unsigned.ipa Payload
+          unzip -tq TradClavier-unsigned.ipa
+          test -x Payload/TradClavier.app/TradClavier
+          plutil -lint Payload/TradClavier.app/Info.plist Payload/TradClavier.app/PlugIns/Keyboard.appex/Info.plist
       - uses: actions/upload-artifact@v4
         with:
           name: TradClavier-unsigned
