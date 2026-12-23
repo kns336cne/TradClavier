@@ -13,3 +13,6 @@ Choisir et préparer chaque langue dans l’app, puis la sélectionner dans le m
 
 ## Version 1.1
 Le clavier démarre en Darija · 123 (83 expressions phonétiques). La bulle affiche les phrases correspondant au début du brouillon. Une sélection remplace le brouillon. Les 12 lexiques complémentaires proposent chacun 8 réponses si iOS ne traduit pas déjà la langue. Pour la traduction libre, préparez la langue dans l’app. Après une pause de frappe de 260 ms, le clavier vérifie la disponibilité et prépare un aperçu. La flèche insère le résultat dans le champ actif. En cas d’erreur, utilisez la zone de traduction de l’app et sélectionnez le résultat pour le copier.
+
+## Version 1.2
+Le clavier démarre en anglais. Le raccourci Darija active les expressions phonétiques. Le menu … permet de désactiver la correction française, de vider le brouillon ou de corriger le message externe quand le brouillon est vide. Une suppression après une correction automatique restaure le mot. Le double espace ajoute un point. Pour utiliser le clavier Apple, sélectionnez le texte déjà écrit dans Discord, changez de clavier puis touchez Traduire la sélection. Cette fonction dépend de la sélection transmise par l’application hôte. Insérer remplace la sélection après vérification. L’envoi reste manuel.
