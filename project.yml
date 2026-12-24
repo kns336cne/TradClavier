@@ -1,46 +1,73 @@
 name: TradClavier
 options:
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "16.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    CURRENT_PROJECT_VERSION: "3"
-    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.0"
+    GENERATE_INFOPLIST_FILE: YES
 targets:
   TradClavier:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [Dwi/App, Dwi/Shared, Dwi/Logo.png]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: fr.tradclavier.mobile
-    info:
-      path: App/Info.plist
-      properties:
-        UILaunchScreen: {}
-        CFBundleDisplayName: TradClavier
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dwi.mobile
+        INFOPLIST_KEY_CFBundleDisplayName: Dwi
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     dependencies:
+      - target: DwiShare
+        embed: true
       - target: Keyboard
         embed: true
   Keyboard:
     type: app-extension
     platform: iOS
-    sources: [Keyboard, Shared]
+    sources: [Dwi/Keyboard, Dwi/Shared]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: fr.tradclavier.mobile.keyboard
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dwi.mobile.keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
     info:
-      path: Keyboard/Info.plist
+      path: Dwi/Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: TradClavier
+        CFBundleDisplayName: Dwi
+        CFBundleShortVersionString: "2.0"
+        CFBundleVersion: "1"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
           NSExtensionAttributes:
-            PrimaryLanguage: fr-FR
             IsASCIICapable: true
             PrefersRightToLeft: false
-            RequestsOpenAccess: false
+            PrimaryLanguage: fr-FR
+            RequestsOpenAccess: true
+  DwiShare:
+    type: app-extension
+    platform: iOS
+    sources: [Dwi/Share, Dwi/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dwi.mobile.share
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Dwi/Share/Info.plist
+      properties:
+        CFBundleDisplayName: Dwi
+        CFBundleShortVersionString: "2.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 1
 schemes:
   TradClavier:
     build:
